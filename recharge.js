@@ -1,0 +1,1 @@
+export default function handler(req,res){res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});return res.status(503).json({enabled:false,error:'রিচার্জ API এখনো সংযুক্ত নয়; কোনো রিচার্জ পাঠানো হয়নি।'})}
