@@ -1,0 +1,3 @@
+import {createClient} from '@supabase/supabase-js';
+export function client(){if(!process.env.SUPABASE_URL||!process.env.SUPABASE_SECRET_KEY)throw Error('Server environment variables missing');return createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SECRET_KEY,{auth:{persistSession:false,autoRefreshToken:false}})}
+export async function admin(req){const h=req.headers.authorization||'',token=h.startsWith('Bearer ')?h.slice(7):'';if(!token)return {error:'লগইন প্রয়োজন',status:401};const c=client(),{data:{user},error}=await c.auth.getUser(token);if(error||!user)return {error:'সেশন সঠিক নয়',status:401};if(!process.env.ADMIN_USER_ID||user.id!==process.env.ADMIN_USER_ID)return {error:'এই অ্যাকাউন্ট অ্যাডমিন নয়',status:403};return {c,user}}

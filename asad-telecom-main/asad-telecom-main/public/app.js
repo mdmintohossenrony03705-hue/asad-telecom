@@ -1,0 +1,11 @@
+const $=id=>document.getElementById(id),cfg=window.ASAD_CONFIG||{};let sb;
+function msg(t){$('message').textContent=t}
+function show(user){$('login').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=user.email||'';load()}
+function hide(){$('login').classList.remove('hidden');$('app').classList.add('hidden')}
+async function init(){if(!window.supabase||!cfg.SUPABASE_PUBLISHABLE_KEY||cfg.SUPABASE_PUBLISHABLE_KEY.includes('PASTE_')){$('loginMsg').textContent='public/config.js ফাইলে Publishable Key বসান। Secret Key এখানে দেবেন না।';return}sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);const {data:{session}}=await sb.auth.getSession();if(session)show(session.user);sb.auth.onAuthStateChange((_e,s)=>s?show(s.user):hide())}
+$('loginBtn').onclick=async()=>{if(!sb)await init();if(!sb)return;$('loginMsg').textContent='লগইন হচ্ছে...';const {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:''};
+$('logoutBtn').onclick=async()=>{await sb.auth.signOut();hide()};
+async function getToken(){const {data:{session}}=await sb.auth.getSession();return session?.access_token}
+async function load(){const t=await getToken();if(!t)return;const r=await fetch('/api/transactions',{headers:{Authorization:'Bearer '+t}}),j=await r.json();if(!r.ok){$('transactions').textContent=j.error||'তথ্য পাওয়া যায়নি';return}if(!j.items.length){$('transactions').textContent='এখনো কোনো লেনদেন নেই।';return}$('transactions').innerHTML='<table><tr><th>নম্বর</th><th>অপারেটর</th><th>টাকা</th><th>অবস্থা</th><th>সময়</th></tr>'+j.items.map(x=>'<tr><td>'+esc(x.phone)+'</td><td>'+esc(x.operator)+'</td><td>'+esc(x.amount)+'</td><td>'+esc(x.status)+'</td><td>'+new Date(x.created_at).toLocaleString('bn-BD')+'</td></tr>').join('')+'</table>'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('refreshBtn').onclick=load;$('rechargeBtn').onclick=()=>{const p=$('phone').value.trim(),a=Number($('amount').value);if(!/^01\d{9}$/.test(p)||!Number.isFinite(a)||a<=0){msg('সঠিক ১১ সংখ্যার নম্বর ও টাকার পরিমাণ দিন।');return}msg('রিচার্জ API এখনো যাচাই/সংযুক্ত হয়নি। কোনো টাকা কাটা বা রিচার্জ পাঠানো হয়নি।')};init();
